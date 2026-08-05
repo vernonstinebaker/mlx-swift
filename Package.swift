@@ -199,6 +199,7 @@ let cmlx = Target.target(
         "mlx/mlx/distributed/jaccl/mesh.cpp",
         "mlx/mlx/distributed/jaccl/ring.cpp",
         "mlx/mlx/distributed/jaccl/utils.cpp",
+        "mlx/mlx/distributed/jaccl/lib",
     ],
     cSettings: [
         .headerSearchPath("mlx"),
