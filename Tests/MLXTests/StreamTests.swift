@@ -92,4 +92,12 @@ class StreamTests: XCTestCase {
         }
     }
 
+    func testThreadUnsafeStreamCanBeScoped() {
+        let stream = Stream.threadUnsafe(.cpu)
+
+        Stream.withDefaultStream(stream) {
+            XCTAssertEqual(StreamOrDevice.default.stream, stream)
+        }
+    }
+
 }

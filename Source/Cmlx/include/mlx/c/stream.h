@@ -33,6 +33,14 @@ mlx_stream mlx_stream_new(void);
  * Returns a new stream on a device.
  */
 mlx_stream mlx_stream_new_device(mlx_device dev);
+
+/**
+ * Returns a new stream that can be evaluated from any thread.
+ *
+ * Callers must serialize work submitted to this stream.
+ */
+mlx_stream mlx_stream_new_thread_unsafe_device(mlx_device dev);
+
 /**
  * Set stream to provided src stream.
  */

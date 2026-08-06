@@ -110,6 +110,18 @@ public final class Stream: @unchecked Sendable, Equatable {
         return try await $defaultStream.withValue(Stream(device), operation: body)
     }
 
+    public static func withDefaultStream<R>(_ stream: Stream, _ body: () throws -> R)
+        rethrows -> R
+    {
+        try $defaultStream.withValue(stream, operation: body)
+    }
+
+    public static func withDefaultStream<R>(
+        _ stream: Stream, _ body: () async throws -> R
+    ) async rethrows -> R {
+        try await $defaultStream.withValue(stream, operation: body)
+    }
+
     /// Set the C++ process-wide default stream (zero overhead, no @TaskLocal).
     ///
     /// This calls `mlx_set_default_stream()` directly — the C++ scheduler's
@@ -177,6 +189,12 @@ public final class Stream: @unchecked Sendable, Equatable {
         self.ctx = evalLock.withLock {
             mlx_stream_new_device(device.ctx)
         }
+    }
+
+    public static func threadUnsafe(_ device: Device = Device.defaultDevice()) -> Stream {
+        Stream(evalLock.withLock {
+            mlx_stream_new_thread_unsafe_device(device.ctx)
+        })
     }
 
     deinit {
