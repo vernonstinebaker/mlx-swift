@@ -35,24 +35,25 @@ public struct StreamOrDevice: Sendable, CustomStringConvertible, Equatable {
     /// This will be ``Device/gpu`` unless ``Device/setDefault(device:)``
     /// sets it otherwise.
     public static var `default`: StreamOrDevice {
-        StreamOrDevice(Stream.defaultStream ?? Device.defaultStream())
+        let device = Device.defaultDevice()
+        return StreamOrDevice(Stream.scopedStream(for: device) ?? Device.defaultStream())
     }
 
     public static func device(_ device: Device) -> StreamOrDevice {
-        StreamOrDevice(Stream.defaultStream(device))
+        StreamOrDevice(Stream.scopedStream(for: device) ?? Stream.defaultStream(device))
     }
 
     /// The ``Stream/defaultStream(_:)`` on the ``Device/cpu``
-    public static let cpu = device(.cpu)
+    public static var cpu: StreamOrDevice { device(.cpu) }
 
     /// The ``Stream/defaultStream(_:)`` on the ``Device/gpu``
     ///
     /// ### See Also
     /// - ``GPU``
-    public static let gpu = device(.gpu)
+    public static var gpu: StreamOrDevice { device(.gpu) }
 
     public static func stream(_ stream: Stream) -> StreamOrDevice {
-        StreamOrDevice(Device.defaultStream())
+        StreamOrDevice(stream)
     }
 
     /// Internal context -- used with Cmlx calls.
@@ -92,14 +93,19 @@ public final class Stream: @unchecked Sendable, Equatable {
     public static let gpu = Stream(mlx_default_gpu_stream_new())
     public static let cpu = Stream(mlx_default_cpu_stream_new())
 
-    @TaskLocal static var defaultStream: Stream?
+    @TaskLocal static var scopedStreams: [DeviceType: Stream] = [:]
+
+    static func scopedStream(for device: Device) -> Stream? {
+        guard let deviceType = device.deviceType else { return nil }
+        return scopedStreams[deviceType]
+    }
 
     /// Set the ``StreamOrDevice/default`` scoped to a Task.
     public static func withNewDefaultStream<R>(device: Device? = nil, _ body: () throws -> R)
         rethrows -> R
     {
         let device = device ?? Device.defaultDevice()
-        return try $defaultStream.withValue(Stream(device), operation: body)
+        return try withDefaultStream(Stream(device), body)
     }
 
     /// Set the ``StreamOrDevice/default`` scoped to a Task.
@@ -107,19 +113,45 @@ public final class Stream: @unchecked Sendable, Equatable {
         device: Device? = nil, _ body: () async throws -> R
     ) async rethrows -> R {
         let device = device ?? Device.defaultDevice()
-        return try await $defaultStream.withValue(Stream(device), operation: body)
+        return try await withDefaultStream(Stream(device), body)
     }
 
     public static func withDefaultStream<R>(_ stream: Stream, _ body: () throws -> R)
         rethrows -> R
     {
-        try $defaultStream.withValue(stream, operation: body)
+        guard let deviceType = stream.deviceType else {
+            return try body()
+        }
+        var streams = scopedStreams
+        streams[deviceType] = stream
+        return try $scopedStreams.withValue(streams, operation: body)
     }
 
     public static func withDefaultStream<R>(
         _ stream: Stream, _ body: () async throws -> R
     ) async rethrows -> R {
-        try await $defaultStream.withValue(stream, operation: body)
+        guard let deviceType = stream.deviceType else {
+            return try await body()
+        }
+        var streams = scopedStreams
+        streams[deviceType] = stream
+        return try await $scopedStreams.withValue(streams, operation: body)
+    }
+
+    public static func withDefaultStreams<R>(
+        _ streams: [DeviceType: Stream], _ body: () throws -> R
+    ) rethrows -> R {
+        var mergedStreams = scopedStreams
+        mergedStreams.merge(streams) { _, replacement in replacement }
+        return try $scopedStreams.withValue(mergedStreams, operation: body)
+    }
+
+    public static func withDefaultStreams<R>(
+        _ streams: [DeviceType: Stream], _ body: () async throws -> R
+    ) async rethrows -> R {
+        var mergedStreams = scopedStreams
+        mergedStreams.merge(streams) { _, replacement in replacement }
+        return try await $scopedStreams.withValue(mergedStreams, operation: body)
     }
 
     /// Set the C++ process-wide default stream (zero overhead, no @TaskLocal).
@@ -195,6 +227,19 @@ public final class Stream: @unchecked Sendable, Equatable {
         Stream(evalLock.withLock {
             mlx_stream_new_thread_unsafe_device(device.ctx)
         })
+    }
+
+    public var deviceType: DeviceType? {
+        var device = mlx_device_new()
+        mlx_stream_get_device(&device, ctx)
+        defer { mlx_device_free(device) }
+        var type = MLX_CPU
+        mlx_device_get_type(&type, device)
+        return switch type {
+        case MLX_CPU: .cpu
+        case MLX_GPU: .gpu
+        default: nil
+        }
     }
 
     deinit {
