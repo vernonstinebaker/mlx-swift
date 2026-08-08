@@ -1,0 +1,36 @@
+diff --git a/mlx/device.h b/mlx/device.h
+index 9ddd1b3f5..a7c1875bb 100644
+--- a/mlx/device.h
++++ b/mlx/device.h
+@@ -27,7 +27,12 @@ struct MLX_API Device {
+   // TODO: Use default three-way comparison when it gets supported in XCode.
+   bool operator==(const Device&) const = default;
+   bool operator<(const Device& rhs) const {
+-    return type < rhs.type || index < rhs.index;
++    // Must be a lexicographic compare to be a strict weak ordering -- see
++    // Source/Cmlx/mlx.patch
++    if (type != rhs.type) {
++      return type < rhs.type;
++    }
++    return index < rhs.index;
+   }
+ };
+ 
+diff --git a/mlx/stream.h b/mlx/stream.h
+index fd938955e..6e34af05f 100644
+--- a/mlx/stream.h
++++ b/mlx/stream.h
+@@ -17,7 +17,12 @@ struct MLX_API Stream {
+   // TODO: Use default three-way comparison when it gets supported in XCode.
+   bool operator==(const Stream&) const = default;
+   bool operator<(const Stream& rhs) const {
+-    return device < rhs.device || index < rhs.index;
++    // Must be a lexicographic compare to be a strict weak ordering -- see
++    // Source/Cmlx/mlx.patch
++    if (!(device == rhs.device)) {
++      return device < rhs.device;
++    }
++    return index < rhs.index;
+   }
+ };
+ 

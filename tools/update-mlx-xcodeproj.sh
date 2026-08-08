@@ -24,12 +24,19 @@ for x in Source/Cmlx/include-framework/*.h ; do \
 	mv $x `echo $x | sed -e 's:/include-framework/:/include-framework/mlx-c-:g'`
 done;
 
+# mlx-swift's own additions to the module -- rewrite the mlx-c includes the
+# same way the generated headers are rewritten
+sed -e 's:"mlx/c/:<Cmlx/mlx-c-:g' -e 's:.h":.h>:g' \
+    Source/Cmlx/include/mlx-swift-stream.h \
+    > Source/Cmlx/include-framework/mlx-swift-stream.h
+
 # build the top level header
 cat > Source/Cmlx/include-framework/Cmlx.h <<EOF
 #include <Cmlx/mlx-c-mlx.h>
 #include <Cmlx/mlx-c-transforms_impl.h>
 #include <Cmlx/mlx-c-linalg.h>
 #include <Cmlx/mlx-c-fast.h>
+#include <Cmlx/mlx-swift-stream.h>
 
 EOF
 
@@ -48,6 +55,7 @@ for x in \
     export.h \
     fast.h \
     fft.h \
+    graph_utils.h \
     io.h \
     linalg.h \
     memory.h \
@@ -71,6 +79,8 @@ for x in \
     scheduler.h \
     primitives.h \
     backend/metal/device.h \
+    backend/metal/resident.h \
+    backend/common/metal_kernel.h \
     backend/common/utils.h \
     backend/cpu/encoder.h \
     backend/gpu/eval.h

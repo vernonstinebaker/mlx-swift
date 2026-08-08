@@ -92,11 +92,18 @@ dependencies: [.product(name: "MLX", package: "mlx-swift"),
 **Update the submodules**
 
 The directories `Source/Cmlx/mlx` and `Source/Cmlx/mlx-c` are sourced as submodules. 
-Before you attempt to build the project locally, pull down the updates for those submodules:
+Before you attempt to build the project locally, pull down the updates for those submodules
+and apply the local `mlx` patches:
 
 ```shell
 git submodule update --init --recursive
+./tools/patch-mlx.sh
 ```
+
+`git submodule update` restores `Source/Cmlx/mlx` to a pristine checkout, so
+`./tools/patch-mlx.sh` needs to run after it -- see
+[Source/Cmlx/vendor-README.md](Source/Cmlx/vendor-README.md) for what it fixes and why.
+It is idempotent.
 
 **Use Xcode to build the binaries and metal shaders**
 

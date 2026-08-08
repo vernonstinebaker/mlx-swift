@@ -1,5 +1,7 @@
 // Copyright © 2023-2024 Apple Inc.
 
+#pragma once
+
 #include <metal_simdgroup>
 #include <metal_stdlib>
 
@@ -148,7 +150,7 @@ struct GEMVKernel {
     out_row = out_row + TM <= out_vec_size ? out_row : out_vec_size - TM;
 
     // Advance matrix
-    mat += out_row * matrix_ld;
+    mat += size_t(out_row) * matrix_ld;
 
     constexpr const uniform<int> loop_stride = make_uniform(blockN);
     const uniform<int> in_size = make_uniform(in_vec_size);
@@ -356,7 +358,7 @@ struct GEMVTKernel {
         for (int tm = 0; tm < TM; tm++) {
           auto vc = static_cast<AccT>(v_coeff[tm]);
           for (int tn = 0; tn < TN; tn++) {
-            inter[tn] = mat[(bm + tm) * marix_ld + out_col + tn];
+            inter[tn] = mat[size_t(bm + tm) * marix_ld + out_col + tn];
           }
           for (int tn = 0; tn < TN; tn++) {
             result[tn] += vc * inter[tn];
@@ -372,7 +374,7 @@ struct GEMVTKernel {
 
           MLX_MTL_PRAGMA_UNROLL
           for (int tn = 0; tn < TN; tn++) {
-            inter[tn] = mat[(bm + tm) * marix_ld + out_col + tn];
+            inter[tn] = mat[size_t(bm + tm) * marix_ld + out_col + tn];
           }
 
           MLX_MTL_PRAGMA_UNROLL
@@ -432,7 +434,7 @@ struct GEMVTKernel {
 };
 
 ///////////////////////////////////////////////////////////////////////////////
-/// Matrix vector multiplication
+/// Matrix vector multiplication kernel
 ///////////////////////////////////////////////////////////////////////////////
 
 template <
@@ -506,44 +508,6 @@ template <
       simd_gid,
       simd_lid);
 }
-
-#define instantiate_gemv_helper(                                      \
-    name, itype, bm, bn, sm, sn, tm, tn, nc, axpby)                   \
-  instantiate_kernel(                                                 \
-      "gemv_" #name "_bm" #bm "_bn" #bn "_sm" #sm "_sn" #sn "_tm" #tm \
-      "_tn" #tn "_nc" #nc "_axpby" #axpby,                            \
-      gemv,                                                           \
-      itype,                                                          \
-      bm,                                                             \
-      bn,                                                             \
-      sm,                                                             \
-      sn,                                                             \
-      tm,                                                             \
-      tn,                                                             \
-      nc,                                                             \
-      axpby)
-
-// clang-format off
-#define instantiate_gemv(name, itype, bm, bn, sm, sn, tm, tn)        \
-  instantiate_gemv_helper(name, itype, bm, bn, sm, sn, tm, tn, 0, 0) \
-  instantiate_gemv_helper(name, itype, bm, bn, sm, sn, tm, tn, 0, 1) \
-  instantiate_gemv_helper(name, itype, bm, bn, sm, sn, tm, tn, 1, 0) \
-  instantiate_gemv_helper(name, itype, bm, bn, sm, sn, tm, tn, 1, 1) // clang-format on
-
-// clang-format off
-#define instantiate_gemv_blocks(name, itype) \
-  instantiate_gemv(name, itype, 1,  8, 1, 32, 4, 4) \
-  instantiate_gemv(name, itype, 1,  8, 1, 32, 1, 4) \
-  instantiate_gemv(name, itype, 1,  1, 8,  4, 4, 4) \
-  instantiate_gemv(name, itype, 1,  1, 8,  4, 1, 4) \
-  instantiate_gemv(name, itype, 4,  1, 1, 32, 1, 4) \
-  instantiate_gemv(name, itype, 4,  1, 1, 32, 4, 4) \
-  instantiate_gemv(name, itype, 8,  1, 1, 32, 4, 4) // clang-format on
-
-instantiate_gemv_blocks(float32, float);
-instantiate_gemv_blocks(float16, half);
-instantiate_gemv_blocks(bfloat16, bfloat16_t);
-instantiate_gemv_blocks(complex64, complex64_t);
 
 template <
     typename T,
@@ -635,25 +599,8 @@ template <
       simd_lid);
 }
 
-// clang-format off
-#define instantiate_gemv_bs_helper(nm, itype, bm, bn, sm, sn, tm, tn) \
-  instantiate_kernel(                                                 \
-    "gemv_gather_" #nm "_bm" #bm "_bn" #bn "_sm" #sm                  \
-                       "_sn" #sn "_tm" #tm "_tn" #tn,                 \
-    gemv_gather, itype, bm, bn, sm, sn, tm, tn)
-
-#define instantiate_gemv_bs_blocks(name, itype)              \
-  instantiate_gemv_bs_helper(name, itype, 4, 1, 1, 32, 1, 4) \
-  instantiate_gemv_bs_helper(name, itype, 4, 1, 1, 32, 4, 4) \
-  instantiate_gemv_bs_helper(name, itype, 8, 1, 1, 32, 4, 4) // clang-format on
-
-instantiate_gemv_bs_blocks(float32, float);
-instantiate_gemv_bs_blocks(float16, half);
-instantiate_gemv_bs_blocks(bfloat16, bfloat16_t);
-instantiate_gemv_bs_blocks(complex64, complex64_t);
-
 ///////////////////////////////////////////////////////////////////////////////
-/// Vector matrix multiplication
+/// Vector matrix multiplication kernel
 ///////////////////////////////////////////////////////////////////////////////
 
 template <
@@ -727,34 +674,6 @@ template <
       simd_gid,
       simd_lid);
 }
-
-// clang-format off
-#define instantiate_gemv_t_helper(                          \
-    name, itype, bm, bn, sm, sn, tm, tn, nc, axpby)         \
-  instantiate_kernel(                                       \
-    "gemv_t_" #name "_bm" #bm "_bn" #bn "_sm" #sm "_sn" #sn \
-       "_tm" #tm "_tn" #tn "_nc" #nc "_axpby" #axpby,       \
-  gemv_t, itype, bm, bn, sm, sn, tm, tn, nc, axpby)
-
-#define instantiate_gemv_t(name, itype, bm, bn, sm, sn, tm, tn)        \
-  instantiate_gemv_t_helper(name, itype, bm, bn, sm, sn, tm, tn, 0, 0) \
-  instantiate_gemv_t_helper(name, itype, bm, bn, sm, sn, tm, tn, 0, 1) \
-  instantiate_gemv_t_helper(name, itype, bm, bn, sm, sn, tm, tn, 1, 0) \
-  instantiate_gemv_t_helper(name, itype, bm, bn, sm, sn, tm, tn, 1, 1) // clang-format on
-
-// clang-format off
-#define instantiate_gemv_t_blocks(name, itype) \
-  instantiate_gemv_t(name, itype, 1, 2,  8, 4, 4, 1) \
-  instantiate_gemv_t(name, itype, 1, 2,  8, 4, 4, 4) \
-  instantiate_gemv_t(name, itype, 1, 4,  8, 4, 4, 4) \
-  instantiate_gemv_t(name, itype, 1, 16, 8, 4, 4, 4) \
-  instantiate_gemv_t(name, itype, 1, 16, 4, 8, 4, 4) // clang-format on
-
-// clang-format off
-instantiate_gemv_t_blocks(float32, float);
-instantiate_gemv_t_blocks(float16, half);
-instantiate_gemv_t_blocks(bfloat16, bfloat16_t);
-instantiate_gemv_t_blocks(complex64, complex64_t); // clang-format on
 
 template <
     typename T,
@@ -845,24 +764,3 @@ template <
       simd_gid,
       simd_lid);
 }
-
-// clang-format off
-#define instantiate_gemv_t_bs_helper(                  \
-    nm, itype, bm, bn, sm, sn, tm, tn)                 \
-  instantiate_kernel(                                  \
-    "gemv_t_gather_" #nm "_bm" #bm "_bn" #bn "_sm" #sm \
-       "_sn" #sn "_tm" #tm "_tn" #tn,                  \
-  gemv_t_gather, itype, bm, bn, sm, sn, tm, tn)
-
-#define instantiate_gemv_t_bs_blocks(name, itype)              \
-  instantiate_gemv_t_bs_helper(name, itype, 1,  2, 8, 4, 4, 1) \
-  instantiate_gemv_t_bs_helper(name, itype, 1,  2, 8, 4, 4, 4) \
-  instantiate_gemv_t_bs_helper(name, itype, 1,  4, 8, 4, 4, 4) \
-  instantiate_gemv_t_bs_helper(name, itype, 1, 16, 8, 4, 4, 4) \
-  instantiate_gemv_t_bs_helper(name, itype, 1, 16, 4, 8, 4, 4) // clang-format on
-
-// clang-format off
-instantiate_gemv_t_bs_blocks(float32, float);
-instantiate_gemv_t_bs_blocks(float16, half);
-instantiate_gemv_t_bs_blocks(bfloat16, bfloat16_t);
-instantiate_gemv_t_bs_blocks(complex64, complex64_t); // clang-format on

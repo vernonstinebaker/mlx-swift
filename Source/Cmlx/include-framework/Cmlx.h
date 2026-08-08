@@ -2,6 +2,7 @@
 #include <Cmlx/mlx-c-transforms_impl.h>
 #include <Cmlx/mlx-c-linalg.h>
 #include <Cmlx/mlx-c-fast.h>
+#include <Cmlx/mlx-swift-stream.h>
 
 #include <Cmlx/mlx-api.h>
 #include <Cmlx/mlx-array.h>
@@ -15,6 +16,7 @@
 #include <Cmlx/mlx-export.h>
 #include <Cmlx/mlx-fast.h>
 #include <Cmlx/mlx-fft.h>
+#include <Cmlx/mlx-graph_utils.h>
 #include <Cmlx/mlx-io.h>
 #include <Cmlx/mlx-linalg.h>
 #include <Cmlx/mlx-memory.h>
@@ -38,6 +40,8 @@
 #include <Cmlx/mlx-scheduler.h>
 #include <Cmlx/mlx-primitives.h>
 #include <Cmlx/mlx-backend-metal-device.h>
+#include <Cmlx/mlx-backend-metal-resident.h>
+#include <Cmlx/mlx-backend-common-metal_kernel.h>
 #include <Cmlx/mlx-backend-common-utils.h>
 #include <Cmlx/mlx-backend-cpu-encoder.h>
 #include <Cmlx/mlx-backend-gpu-eval.h>

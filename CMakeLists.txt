@@ -26,11 +26,27 @@ if(POLICY CMP0135)
   cmake_policy(SET CMP0135 NEW)
 endif()
 
+# mlx
+#
+# Declared before mlx-c so this declaration wins: mlx-c pins its own (older) mlx
+# tag, and FetchContent honors the first declaration of a name. This keeps the
+# cmake build on the same mlx version as the `Source/Cmlx/mlx` submodule used by
+# the swiftpm build, and applies the same patch -- see
+# Source/Cmlx/vendor-README.md.
+#
+# Keep GIT_TAG in sync with the submodule.
+set(mlx_patch git apply ${CMAKE_CURRENT_SOURCE_DIR}/Source/Cmlx/mlx.patch)
+FetchContent_Declare(
+  mlx
+  GIT_REPOSITORY "https://github.com/ml-explore/mlx.git"
+  GIT_TAG "v0.32.0"
+  PATCH_COMMAND ${mlx_patch} || true)
+
 # mlx-c
 FetchContent_Declare(
   mlx-c
   GIT_REPOSITORY "https://github.com/ml-explore/mlx-c.git"
-  GIT_TAG "v0.6.0")
+  GIT_TAG "fba4470b89073180056c9ea46c443051375f7399")
 FetchContent_MakeAvailable(mlx-c)
 
 # swift-numerics
@@ -42,6 +58,20 @@ FetchContent_Declare(
   GIT_TAG "1.0.2"
   PATCH_COMMAND ${swift_numerics_patch} || true)
 FetchContent_MakeAvailable(swift-numerics)
+
+# mlx-swift additions to the Cmlx module
+#
+# The swiftpm build compiles these as part of the `Cmlx` target, which the cmake
+# build does not use -- it takes mlx-c from FetchContent instead -- so build
+# them here. See Source/Cmlx/vendor-README.md.
+add_library(
+  CmlxSwift STATIC
+  ${CMAKE_CURRENT_LIST_DIR}/Source/Cmlx/mlx-conditional/mlx-swift-stream.cpp)
+# mlxc links mlx privately, so pick up the mlx C++ headers directly. mlx's
+# headers need C++20 (e.g. defaulted `operator==`), matching mlx-c.
+target_link_libraries(CmlxSwift PUBLIC mlxc mlx)
+set_target_properties(CmlxSwift PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED
+                                                           ON)
 
 # MLX package
 if(MLX_BUILD_CUDA)
@@ -72,7 +102,7 @@ add_library(MLX STATIC ${MLX-src})
 target_include_directories(MLX
                            PUBLIC ${CMAKE_CURRENT_LIST_DIR}/Source/Cmlx/include)
 # Note: mlxc is target name exported by mlx-c
-target_link_libraries(MLX PUBLIC mlxc Numerics)
+target_link_libraries(MLX PUBLIC mlxc Numerics CmlxSwift)
 target_compile_options(MLX PRIVATE -package-name MLX)
 
 # MLXRandom package

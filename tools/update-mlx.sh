@@ -10,6 +10,9 @@ then
     exit 1
 fi
 
+# apply our local patches to the mlx submodule
+./tools/patch-mlx.sh
+
 # copy mlx-c headers to build area
 rm -f Source/Cmlx/include/mlx/c/*
 cp Source/Cmlx/mlx-c/mlx/c/*.h Source/Cmlx/include/mlx/c
@@ -37,6 +40,7 @@ make \
     gather_front \
     gemm \
     gemm_nax \
+    gemv \
     gemv_masked \
     hadamard \
     logsumexp \
@@ -62,6 +66,7 @@ make \
     steel_gemm_gather_nax \
     steel_gemm_masked \
     steel_gemm_segmented \
+    steel_gemm_segmented_nax \
     steel_gemm_splitk \
     steel_gemm_splitk_nax \
     ternary \
@@ -76,7 +81,7 @@ make cpu_compiled_preamble
 # run the command to do the build-time code generation for CUDA
 cmake \
   -DMLX_SOURCE_ROOT="../Source/Cmlx/mlx/mlx/backend/cuda" \
-  -DMLX_JIT_SOURCES="device/atomic_ops.cuh:device/binary_ops.cuh:device/cast_op.cuh:device/complex.cuh:device/config.h:device/fp16_math.cuh:device/gather.cuh:device/gather_axis.cuh:device/hadamard.cuh:device/indexing.cuh:device/scatter.cuh:device/scatter_axis.cuh:device/scatter_ops.cuh:device/ternary_ops.cuh:device/unary_ops.cuh:device/utils.cuh" \
+  -DMLX_JIT_SOURCES="device/atomic_ops.cuh:device/binary_ops.cuh:device/cast_op.cuh:device/complex.cuh:device/config.h:device/cute_dequant.cuh:device/fp16_math.cuh:device/gather.cuh:device/gather_axis.cuh:device/gemm_sm70.cuh:device/hadamard.cuh:device/indexing.cuh:device/qmm_naive.cuh:device/qmm_sm80.cuh:device/qmm_sm90.cuh:device/scatter.cuh:device/scatter_axis.cuh:device/scatter_ops.cuh:device/slice_update.cuh:device/ternary_ops.cuh:device/unary_ops.cuh:device/utils.cuh" \
   -P "../Source/Cmlx/mlx/mlx/backend/cuda/bin2h.cmake"
 
 cd ..
