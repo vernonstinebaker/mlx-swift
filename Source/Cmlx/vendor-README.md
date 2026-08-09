@@ -40,8 +40,16 @@ can both hold duplicate streams and fail to find ones it holds. libc++ detects
 it and aborts when built with `_LIBCPP_HARDENING_MODE_DEBUG` (the Xcode 27 SDK),
 which takes out any test that mixes cpu and gpu streams.
 
-Still present upstream in v0.32.0 and on `main`, with no issue filed. Drop this
-patch once it is fixed there.
+Fixed upstream by [ml-explore/mlx#4086][fix] (reported as
+[ml-explore/mlx#4083][issue]), but not in any release yet -- v0.32.0 is the
+newest tag and the fix landed after it. The patch is byte-identical to that
+commit, so `patch-mlx.sh` sees it as already applied once mlx carries the fix
+and does nothing. **Delete `mlx.patch`, `tools/patch-mlx.sh`, the call in
+`update-mlx.sh`, the `PATCH_COMMAND` in `CMakeLists.txt`, the CI steps, and the
+`README.md` note when mlx is next bumped to a release containing #4086.**
+
+[fix]: https://github.com/ml-explore/mlx/pull/4086
+[issue]: https://github.com/ml-explore/mlx/issues/4083
 
 ## mlx-swift additions to the Cmlx module
 
