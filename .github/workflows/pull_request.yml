@@ -79,10 +79,6 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Patch mlx submodule
-        shell: sh
-        run: ./tools/patch-mlx.sh
-
       - name: Verify MetalToolchain installed
         shell: bash
         run: xcodebuild -showComponent MetalToolchain

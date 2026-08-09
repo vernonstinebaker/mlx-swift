@@ -140,7 +140,6 @@ pre-generating the source when updating the `mlx` version.
 2. Add any vendored dependencies as needed in `/vendor`
 
 3. Regenerate any build-time source: `./tools/update-mlx.sh`
-    - this applies `Source/Cmlx/mlx.patch` via `./tools/patch-mlx.sh`
     - this updates headers in Source/Cmlx/include
     - this updates headers in Source/Cmlx/include-framework
     - this generates various files in Source/Cmlx/mlx-generated
@@ -182,4 +181,3 @@ Settings, including header search paths are in xcode/xcconfig.
 ### MLX, etc.
 
 These are just normal frameworks that link to Cmlx and others as needed.  The source files are all swift and there are no special settings needed.
-

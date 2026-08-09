@@ -10,9 +10,6 @@ then
     exit 1
 fi
 
-# apply our local patches to the mlx submodule
-./tools/patch-mlx.sh
-
 # copy mlx-c headers to build area
 rm -f Source/Cmlx/include/mlx/c/*
 cp Source/Cmlx/mlx-c/mlx/c/*.h Source/Cmlx/include/mlx/c

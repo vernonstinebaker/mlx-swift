@@ -31,16 +31,13 @@ endif()
 # Declared before mlx-c so this declaration wins: mlx-c pins its own (older) mlx
 # tag, and FetchContent honors the first declaration of a name. This keeps the
 # cmake build on the same mlx version as the `Source/Cmlx/mlx` submodule used by
-# the swiftpm build, and applies the same patch -- see
-# Source/Cmlx/vendor-README.md.
+# the swiftpm build.
 #
 # Keep GIT_TAG in sync with the submodule.
-set(mlx_patch git apply ${CMAKE_CURRENT_SOURCE_DIR}/Source/Cmlx/mlx.patch)
 FetchContent_Declare(
   mlx
   GIT_REPOSITORY "https://github.com/ml-explore/mlx.git"
-  GIT_TAG "v0.32.0"
-  PATCH_COMMAND ${mlx_patch} || true)
+  GIT_TAG "e2aa0d096a50ea2d08089613c4f53878264b22a3")
 
 # mlx-c
 FetchContent_Declare(

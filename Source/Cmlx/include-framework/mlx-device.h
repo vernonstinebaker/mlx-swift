@@ -6,6 +6,7 @@
 #include <Cmlx/mlx-api.h>
 
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <variant>
 
@@ -28,12 +29,7 @@ struct MLX_API Device {
   // TODO: Use default three-way comparison when it gets supported in XCode.
   bool operator==(const Device&) const = default;
   bool operator<(const Device& rhs) const {
-    // Must be a lexicographic compare to be a strict weak ordering -- see
-    // Source/Cmlx/mlx.patch
-    if (type != rhs.type) {
-      return type < rhs.type;
-    }
-    return index < rhs.index;
+    return std::tie(type, index) < std::tie(rhs.type, rhs.index);
   }
 };
 
